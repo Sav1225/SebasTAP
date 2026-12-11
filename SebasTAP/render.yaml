@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: sebastap-admin
+    name: sebastap
     runtime: static
     buildCommand: ""
     staticPublishPath: .
