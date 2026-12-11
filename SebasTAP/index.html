@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SebasTAP Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--maroon:#6E1E2B;--maroon-d:#4E1520;--gold:#C8A24A;--ink:#1D1B1C;--muted:#6B6869;--bg:#F5F6F8;--card:#fff;--line:#E4E6EB;--ok:#17703F;--ok-bg:#E4F4EA;--busy:#B3261E;--busy-bg:#FCE8E6;--off:#55595F;--off-bg:#ECEDEF;--warn-bg:#FFF4D6;--warn:#7A5A00;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:Figtree,system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:15px;line-height:1.5}
+button,input,select{font:inherit;color:inherit}[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#loginScreen{min-height:100%;display:grid;place-items:center;padding:24px;background:linear-gradient(160deg,var(--maroon),var(--maroon-d))}
+.login-box{width:100%;max-width:400px;background:#fff;padding:36px 32px;border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.login-box h1{margin:0 0 6px;font-size:26px;color:var(--maroon)}.login-box p{margin:0 0 24px;color:var(--muted)}
+#appScreen{display:grid;grid-template-columns:230px 1fr;min-height:100%}
+aside{background:var(--maroon);color:#fff;padding:24px 14px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{padding:0 10px 22px;font-size:21px;font-weight:700}.brand small{display:block;font-weight:400;font-size:13px;color:#E8D9B0}
+nav{display:flex;flex-direction:column;gap:3px}
+nav button{background:none;border:0;color:#F3E6E8;text-align:left;padding:10px 12px;cursor:pointer;border-radius:10px;font-weight:500}
+nav button:hover{background:rgba(255,255,255,.1)}
+nav button[aria-current=page]{background:#fff;color:var(--maroon);font-weight:700}
+.who{margin-top:auto;padding:14px 10px 0;font-size:13px;color:#E8D9B0;border-top:1px solid rgba(255,255,255,.15)}
+.who button{margin-top:8px;background:none;border:1px solid rgba(255,255,255,.4);color:#fff;padding:6px 12px;cursor:pointer;border-radius:8px}
+main{padding:32px 36px 70px;max-width:1080px;width:100%}
+h2{margin:0 0 4px;font-size:26px;color:var(--ink)}.lead{margin:0 0 22px;color:var(--muted);max-width:62ch}
+h3{margin:0 0 12px;font-size:17px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:20px}
+form.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;align-items:end}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+input,select{width:100%;padding:10px 12px;border:1px solid #C5C9D0;background:#fff;border-radius:9px}
+input:focus,select:focus{border-color:var(--maroon)}
+.btn{padding:10px 18px;border:1px solid var(--maroon);background:var(--maroon);color:#fff;cursor:pointer;border-radius:9px;font-weight:600}
+.btn:hover{background:var(--maroon-d)}.btn.sec{background:#fff;color:var(--maroon)}.btn.sec:hover{background:#F8EEF0}.btn:disabled{opacity:.55;cursor:wait}
+.btn.sm{padding:6px 12px;font-size:13px}
+.link{background:none;border:0;padding:4px 8px;cursor:pointer;color:var(--maroon);font-weight:600;font-size:14px;border-radius:6px}.link:hover{background:#F8EEF0}.link.danger{color:var(--busy)}
+.msg{min-height:22px;margin-top:12px;font-size:14px}.msg.err{color:var(--busy)}.msg.good{color:var(--ok)}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--muted);font-weight:600}tr:last-child td{border-bottom:0}
+td.empty{color:var(--muted);text-align:center;padding:26px}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;font-size:13px;font-weight:600;border-radius:99px}
+.tag::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.tag.ok{color:var(--ok);background:var(--ok-bg)}.tag.busy{color:var(--busy);background:var(--busy-bg)}.tag.off{color:var(--off);background:var(--off-bg)}.tag.warn{color:var(--warn);background:var(--warn-bg)}
+.days{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.days label{margin:0;display:flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid #C5C9D0;border-radius:99px;cursor:pointer;font-weight:500;background:#fff}
+.days label:has(input:checked){background:var(--maroon);border-color:var(--maroon);color:#fff}
+.days input{width:auto;position:absolute;opacity:0;pointer-events:none}
+.days label:has(input:focus-visible){outline:3px solid var(--gold)}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:18px}
+.dayblock{margin-bottom:16px}.dayblock h4{margin:0 0 6px;font-size:15px;color:var(--maroon)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.row:last-child{border-bottom:0}
+.row .time{font-weight:700;min-width:116px}.row .info{flex:1;min-width:160px;color:var(--muted)}.row .info b{color:var(--ink);font-weight:600}
+.row.cancelled .time,.row.cancelled .info{text-decoration:line-through;opacity:.6}
+.roomhead{margin:18px 0 6px;font-weight:700}
+@media(max-width:780px){#appScreen{grid-template-columns:1fr}aside{position:static;height:auto;padding:14px 10px 0}.brand{padding-bottom:10px}nav{flex-direction:row;overflow-x:auto}nav button{white-space:nowrap}.who{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:10px}.who button{margin-top:0}main{padding:22px 14px 60px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* v2 look */
+body{background:#F7F4F2}.card{border-radius:18px;box-shadow:0 1px 2px rgba(60,20,25,.05),0 10px 28px rgba(60,20,25,.05)}
+aside{background:linear-gradient(180deg,var(--maroon),var(--maroon-d))}nav button{padding:12px 14px}main{max-width:1200px}h2{font-size:30px;letter-spacing:-.4px}
+.btn,input,select{min-height:42px}.btn.sm{min-height:32px}tbody tr:hover{background:#FBF6F6}th{background:#FAF7F5}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px}
+.stat{margin:0;border-top:4px solid var(--gold)}.stat b{display:block;font-size:30px;color:var(--maroon);line-height:1.2}
+.toolbar>*{flex:1;min-width:160px}.toolbar>button{flex:0}.pw{display:flex;gap:8px}
+.demo{margin-top:12px;padding:12px;border:1px dashed var(--gold);border-radius:12px;background:var(--warn-bg);font-size:13px}
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <form class="login-box" id="loginForm" autocomplete="on">
+    <h1>SebasTAP Admin</h1>
+    <p>Sign in to manage users, rooms and schedules.</p>
+    <div style="margin-bottom:14px"><label for="loginEmail">Admin email</label><input id="loginEmail" type="email" required autocomplete="username"></div>
+    <div style="margin-bottom:20px"><label for="loginPassword">Password</label><div class="pw"><input id="loginPassword" type="password" required autocomplete="current-password"><button class="btn sec" type="button" id="pwToggle">Show</button></div></div>
+    <button class="btn" id="loginButton" type="submit" style="width:100%">Sign in</button>
+    <div class="msg err" id="loginMsg" role="alert"></div>
+    <div class="demo" id="demoBox" hidden><b>Demo admin account</b><br>admin@sebastap.local<br>Password123@<br><button class="link" type="button" id="demoFill">Use demo account</button></div>
+  </form>
+</div>
+
+<div id="appScreen" hidden>
+  <aside>
+    <div class="brand">SebasTAP<small>Admin dashboard</small></div>
+    <nav id="nav">
+      <button data-view="today" aria-current="page">Overview</button>
+      <button data-view="schedules">Weekly schedule</button>
+      <button data-view="status">Room status</button>
+      <button data-view="students">Users</button>
+      <button data-view="log">Activity log</button>
+    </nav>
+    <div class="who"><div id="whoName"></div><button id="logoutButton" type="button">Sign out</button></div>
+  </aside>
+  <main>
+    <!-- TODAY -->
+    <section id="view-today">
+      <h2>Overview</h2>
+      <div class="stats" id="stats"></div>
+      <p class="lead" id="todayDate">Rooms follow the weekly schedule by themselves. If a teacher is absent, mark that class vacant here. Tomorrow it goes back to normal.</p>
+      <div class="card"><h3>Today's classes</h3><div id="todayList"></div><div class="msg" id="tdMsg" role="status"></div></div>
+      <div class="card">
+        <h3>Add extra use today</h3>
+        <form class="grid" id="extraForm">
+          <div><label for="exRoom">Room</label><select id="exRoom"></select></div>
+          <div><label for="exStart">From</label><input id="exStart" type="time" required></div>
+          <div><label for="exEnd">To</label><input id="exEnd" type="time" required></div>
+          <div><label for="exNote">Reason</label><input id="exNote" placeholder="Meeting, make-up class"></div>
+          <div><button class="btn" type="submit">Mark occupied</button></div>
+        </form>
+        <div id="extraList"></div>
+      </div>
+    </section>
+
+    <!-- SCHEDULES -->
+    <section id="view-schedules" hidden>
+      <h2>Weekly schedule</h2>
+      <p class="lead">Enter a class once and tick the days it repeats. It stays in effect every week until you change or delete it. Rooms with no class are vacant.</p>
+      <div class="toolbar">
+        <div style="min-width:240px"><label for="scRoom">Room</label><select id="scRoom"></select></div>
+        <button class="btn sec" id="clearRoom" type="button">Clear this room's schedule</button>
+        <button class="btn sec" id="clearAll" type="button" style="color:var(--busy);border-color:var(--busy)">Clear all schedules</button>
+      </div>
+      <div class="card">
+        <h3 id="scFormTitle">Add a class</h3>
+        <form id="scheduleForm">
+          <input type="hidden" id="scEditId">
+          <div style="margin-bottom:14px"><label>Repeats on</label>
+            <div class="days" id="scDays"></div>
+            <div style="margin-top:8px"><button class="link" type="button" id="scWeekdays">Mon to Fri</button><button class="link" type="button" id="scNone">Clear days</button></div>
+          </div>
+          <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;align-items:end">
+            <div><label for="scStart">Start</label><input id="scStart" type="time" required></div>
+            <div><label for="scEnd">End</label><input id="scEnd" type="time" required></div>
+            <div><label for="scSubject">Subject</label><input id="scSubject" placeholder="Subject name"></div>
+            <div><label for="scSection">Section</label><input id="scSection" placeholder="BSIT 3-A"></div>
+            <div><label for="scInstructor">Instructor</label><input id="scInstructor" placeholder="Instructor name"></div>
+            <div style="display:flex;gap:8px"><button class="btn" id="scSave" type="submit">Add class</button><button class="btn sec" id="scCancel" type="button" hidden>Cancel</button></div>
+          </div>
+        </form>
+        <div class="msg" id="scMsg" role="status"></div>
+      </div>
+      <div class="card"><h3>This room's week</h3><div id="scList"></div></div>
+    </section>
+
+    <!-- STATUS -->
+    <section id="view-status" hidden>
+      <h2>Room status</h2>
+      <p class="lead">Status comes from the weekly schedule and today's changes. Vacant and Occupied last until the end of today. Unavailable stays until you change it.</p>
+      <div class="msg" id="sbMsg" role="status"></div>
+      <div class="toolbar"><input id="sbSearch" type="search" placeholder="Search room or building" aria-label="Search rooms"><select id="sbBuilding" aria-label="Building"><option value="">All buildings</option></select><select id="sbAvail" aria-label="Availability"><option value="">All availability</option><option>Vacant</option><option>Occupied</option><option>Unavailable</option></select></div>
+      <div class="card tablewrap"><table>
+        <thead><tr><th>Room</th><th>Building</th><th>Right now</th><th>Override</th></tr></thead>
+        <tbody id="sbBody"></tbody>
+      </table></div>
+    </section>
+
+    <!-- USERS -->
+    <section id="view-students" hidden>
+      <h2>Users</h2>
+      <p class="lead">Students, faculty and staff. Each sets a new password on first activation.</p>
+      <div class="card"><form class="grid" id="studentForm">
+<div id="w_stType"><label for="stType">User type</label><select id="stType"><option value="student">Student</option><option value="faculty">Faculty</option><option value="staff">Staff</option></select></div><div id="w_stId"><label for="stId">School ID</label><input id="stId" required inputmode="numeric" pattern="[0-9]{9}" maxlength="9" title="Exactly 9 digits"></div><div id="w_stName"><label for="stName">Full name</label><input id="stName" required placeholder="Last name, First name"></div><div id="w_stCourse"><label for="stCourse">Course</label><select id="stCourse"><option>BSIT</option><option>BSN</option><option>BSIE</option></select></div><div id="w_stYear"><label for="stYear">Year level</label><select id="stYear"><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option></select></div><div id="w_stDept"><label for="stDept">Department</label><select id="stDept"><option>Engineering, Computer Studies and Technology</option><option>Business Administration</option><option>Arts and Sciences</option><option>Nursing</option><option>Criminal Justice Education</option></select></div><div id="w_stOffice"><label for="stOffice">Office</label><select id="stOffice"><option>Registrar</option><option>Cashier</option><option>Accounting</option><option>Admission</option><option>Guidance</option><option>MIS</option><option>Library</option><option>Clinic</option><option>Maintenance</option></select></div><div id="w_stPos"><label for="stPos">Position</label><input id="stPos" placeholder="Clerk"></div><div id="w_stPass"><label for="stPass">Temporary password</label><input id="stPass" required minlength="8" autocomplete="new-password"></div>
+        <div><button class="btn" id="stSave" type="submit">Add user</button></div>
+      </form><div class="msg" id="stMsg" role="status"></div></div>
+      <div class="toolbar"><input id="uSearch" type="search" placeholder="Search name or ID" aria-label="Search users"><select id="uType" aria-label="Type"><option value="">All types</option><option value="student">Student</option><option value="faculty">Faculty</option><option value="staff">Staff</option></select><select id="uGroup" aria-label="Course or department"></select><select id="uYear" aria-label="Year"><option value="">All years</option><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option></select><select id="uState" aria-label="Status"><option value="">All status</option><option>Activated</option><option>Not activated</option><option>Deactivated</option></select></div>
+      <div class="card tablewrap"><table><thead><tr><th>School ID</th><th>Name</th><th>Type</th><th>Course / Dept / Office</th><th>Year / Position</th><th>Status</th><th></th></tr></thead><tbody id="stBody"></tbody></table></div>
+    </section>
+
+    <section id="view-log" hidden>
+      <h2>Activity log</h2><p class="lead">The latest 100 changes and who made them.</p>
+      <div class="card tablewrap"><table><thead><tr><th>When</th><th>Admin</th><th>Action</th></tr></thead><tbody id="logBody"></tbody></table></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://caunqhvcrlwsnmjhsgng.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_kPtXBu5q4LYpeM6Y0gyGqg_uW2vsiYF';
+const SHOW_DEMO = true; // gawing false pagkatapos ng defense
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const VIEWS = ['today','schedules','status','students','log'];
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function say(id, text, kind) { const el = $(id); el.textContent = text || ''; el.className = 'msg' + (kind ? ' ' + kind : ''); }
+const cleanTime = (t) => String(t || '').slice(0, 5);
+function friendly(err) { return err.code === '23P01' || /overlap/i.test(err.message) ? 'This class overlaps another class in the same room on that day.' : err.message; }
+
+// Philippine date and weekday (same clock as the database view)
+function manilaToday() {
+  const now = new Date();
+  const date = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+  const wd = now.toLocaleDateString('en-US', { timeZone: 'Asia/Manila', weekday: 'long' });
+  return { date, dow: DAYS.indexOf(wd) + 1, label: now.toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', weekday: 'long', month: 'long', day: 'numeric' }) };
+}
+
+// ---------- login / logout ----------
+let liveChannel = null, refreshTimer = null;
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('loginButton').disabled = true; say('loginMsg', '');
+  const { data, error } = await db.auth.signInWithPassword({ email: $('loginEmail').value.trim(), password: $('loginPassword').value });
+  $('loginButton').disabled = false;
+  if (error) { say('loginMsg', 'Wrong email or password.', 'err'); return; }
+  await enterApp(data.user);
+});
+$('logoutButton').addEventListener('click', async () => {
+  if (liveChannel) { db.removeChannel(liveChannel); liveChannel = null; }
+  clearInterval(refreshTimer); await db.auth.signOut(); showLogin('');
+});
+function showLogin(m) { $('appScreen').hidden = true; $('loginScreen').hidden = false; $('loginPassword').value = ''; say('loginMsg', m, m ? 'err' : ''); }
+async function enterApp(user) {
+  const { data, error } = await db.from('admins').select('full_name').eq('id', user.id).maybeSingle();
+  if (error || !data) { await db.auth.signOut(); showLogin('This account is not an admin.'); return; }
+  $('whoName').textContent = data.full_name;
+  $('loginScreen').hidden = true; $('appScreen').hidden = false;
+  buildDayChips();
+  await loadRooms(); loadStudents(); loadToday();
+  startLive();
+}
+(async function start() { const { data } = await db.auth.getSession(); if (data.session) await enterApp(data.session.user); else showLogin(''); })();
+
+// ---------- navigation ----------
+function currentView() { return VIEWS.find((v) => !$('view-' + v).hidden); }
+function refreshView() { const v = currentView(); if (v === 'today') loadToday(); if (v === 'status') loadStatus(); if (v === 'schedules') loadSchedules(); if (v === 'students') loadStudents(); if (v === 'log') loadLog(); }
+$('nav').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-view]'); if (!btn) return;
+  document.querySelectorAll('#nav button').forEach((b) => b.removeAttribute('aria-current'));
+  btn.setAttribute('aria-current', 'page');
+  VIEWS.forEach((v) => { $('view-' + v).hidden = v !== btn.dataset.view; });
+  refreshView();
+});
+function buildDayChips() {
+  $('scDays').innerHTML = DAYS.slice(0, 6).map((n, i) => '<label><input type="checkbox" value="' + (i + 1) + '">' + n.slice(0, 3) + '</label>').join('');
+}
+function startLive() {
+  if (liveChannel) return;
+  liveChannel = db.channel('admin-live')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'room_status' }, refreshView)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'room_exceptions' }, refreshView)
+    .subscribe();
+  refreshTimer = setInterval(() => { if (['today', 'status'].includes(currentView())) refreshView(); }, 60000);
+}
+
+async function callAdmin(body) {
+  const { data, error } = await db.functions.invoke('admin-users', { body });
+  if (error) {
+    let text = error.message;
+    try { const j = await error.context.json(); if (j && j.error) text = j.error; } catch (_) { /* keep default */ }
+    throw new Error(text);
+  }
+  if (data && data.error) throw new Error(data.error);
+  return data;
+}
+
+let users = [];
+const kind = (u) => u.user_type || 'student';
+const state = (u) => !u.active ? 'Deactivated' : u.must_change_password ? 'Not activated' : 'Activated';
+async function loadStudents() {
+  const { data, error } = await db.rpc('admin_list_users');
+  if (error) { $('stBody').innerHTML = '<tr><td class="empty" colspan="7">Could not load users: ' + esc(error.message) + '</td></tr>'; return; }
+  users = data || [];
+  const keep = $('uGroup').value;
+  $('uGroup').innerHTML = '<option value="">All courses / departments</option>' + [...new Set(users.map((u) => u.course).filter(Boolean))].sort().map((c) => '<option>' + esc(c) + '</option>').join('');
+  $('uGroup').value = keep; drawUsers();
+}
+function drawUsers() {
+  const q = $('uSearch').value.toLowerCase().split(/\s+/);
+  const list = users.filter((u) => q.every((w) => (u.school_id + ' ' + u.full_name).toLowerCase().includes(w)) &&
+    (!$('uType').value || kind(u) === $('uType').value) && (!$('uGroup').value || u.course === $('uGroup').value) &&
+    (!$('uYear').value || u.year_level === $('uYear').value) && (!$('uState').value || state(u) === $('uState').value));
+  $('stBody').innerHTML = list.length ? list.map((u) => { const id = esc(u.school_id), st = state(u);
+    return '<tr><td>' + id + '</td><td><b>' + esc(u.full_name) + '</b></td><td>' + kind(u) + '</td><td>' + esc(u.course) + '</td><td>' + esc(u.year_level) + '</td>' +
+      '<td><span class="tag ' + (st === 'Activated' ? 'ok' : st === 'Deactivated' ? 'busy' : 'off') + '">' + st + '</span></td>' +
+      '<td><button class="link" data-act="reset" data-id="' + id + '">Reset password</button><button class="link" data-act="toggle" data-id="' + id + '">' + (u.active ? 'Deactivate' : 'Reactivate') + '</button><button class="link danger" data-act="remove" data-id="' + id + '">Remove</button></td></tr>'; }).join('')
+    : '<tr><td class="empty" colspan="7">No users match.</td></tr>';
+}
+['uSearch', 'uType', 'uGroup', 'uYear', 'uState'].forEach((i) => $(i).addEventListener('input', drawUsers));
+function showFields() {
+  const t = $('stType').value;
+  [['stCourse', 'student'], ['stYear', 'student'], ['stDept', 'faculty'], ['stOffice', 'staff'], ['stPos', 'staff']].forEach(([i, k]) => { $('w_' + i).hidden = t !== k; });
+}
+$('stType').addEventListener('change', showFields); showFields();
+$('stId').addEventListener('input', (e) => {
+  e.target.value = e.target.value.replace(/\D/g, '');
+  const hit = users.find((u) => u.school_id === e.target.value);
+  say('stMsg', hit ? 'This School ID already exists: ' + hit.full_name : '', 'err');
+});
+const sameName = (n) => users.some((u) => u.full_name.trim().toLowerCase() === n.trim().toLowerCase());
+['stName', 'stPos'].forEach((i) => $(i).addEventListener('input', (e) => {
+  e.target.value = e.target.value.replace(/[^\p{L} .,'-]/gu, '');
+  if (i === 'stName') say('stMsg', sameName(e.target.value) ? 'A user with this name already exists.' : '', 'err');
+}));
+$('studentForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const t = $('stType').value, id = $('stId').value, name = $('stName').value.trim();
+  if (users.some((u) => u.school_id === id)) { say('stMsg', 'This School ID already exists.', 'err'); return; }
+  if (sameName(name) && !confirm(name + ' already exists. Add anyway?')) return;
+  $('stSave').disabled = true; say('stMsg', 'Adding user...');
+  try {
+    await callAdmin({ action: 'create_student', school_id: id, full_name: name,
+      course: t === 'student' ? $('stCourse').value : t === 'faculty' ? $('stDept').value : $('stOffice').value,
+      year_level: t === 'student' ? $('stYear').value : t === 'staff' ? $('stPos').value.trim() : '',
+      temp_password: $('stPass').value });
+    const { error } = await db.rpc('admin_set_user_type', { p_school_id: id, p_type: t });
+    if (error) throw error;
+    $('studentForm').reset(); showFields(); say('stMsg', 'User added.', 'good');
+  } catch (err) { say('stMsg', err.message, 'err'); }
+  $('stSave').disabled = false; loadStudents();
+});
+$('stBody').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const id = b.dataset.id, u = users.find((x) => x.school_id === id), act = b.dataset.act;
+  try {
+    let res = {};
+    if (act === 'reset') {
+      const pass = prompt('New temporary password for ' + id + ' (at least 8 characters):'); if (pass === null) return;
+      await callAdmin({ action: 'reset_password', school_id: id, temp_password: pass });
+      res = await db.rpc('admin_log', { p_action: 'Reset password of ' + id });
+    } else if (act === 'toggle') {
+      if (!confirm((u.active ? 'Deactivate ' : 'Reactivate ') + u.full_name + '?')) return;
+      res = await db.rpc('admin_set_active', { p_school_id: id, p_active: !u.active });
+    } else {
+      if (prompt('Remove ' + u.full_name + ' permanently?\nType the School ID to confirm:') !== id) return;
+      res = await db.rpc('admin_remove_user', { p_school_id: id });
+    }
+    if (res.error) throw res.error;
+    say('stMsg', 'Done.', 'good');
+  } catch (err) { say('stMsg', err.message, 'err'); }
+  loadStudents();
+});
+async function loadLog() {
+  const { data, error } = await db.from('activity_log').select('at, admin_name, action').order('at', { ascending: false }).limit(100);
+  $('logBody').innerHTML = error || !data.length ? '<tr><td class="empty" colspan="3">' + esc(error ? error.message : 'No activity yet.') + '</td></tr>'
+    : data.map((x) => '<tr><td>' + esc(new Date(x.at).toLocaleString('en-PH', { timeZone: 'Asia/Manila' })) + '</td><td>' + esc(x.admin_name) + '</td><td>' + esc(x.action) + '</td></tr>').join('');
+}
+
+// ---------- rooms (search boxes) ----------
+let roomsCache = [];
+function roomSearch(id) {
+  const sel = $(id); let box = $(id + 'Find');
+  if (!box) {
+    sel.insertAdjacentHTML('afterend', '<input id="' + id + 'Find" type="search" list="' + id + 'List" placeholder="Type to search a room" aria-label="Search room"><datalist id="' + id + 'List"></datalist>');
+    box = $(id + 'Find'); sel.hidden = true;
+    const current = () => sel.selectedOptions[0]?.text || '';
+    box.addEventListener('focus', () => { box.value = ''; });
+    box.addEventListener('blur', () => { box.value = current(); });
+    box.addEventListener('input', () => {
+      const o = [...sel.options].find((x) => x.text.toLowerCase() === box.value.trim().toLowerCase());
+      if (o) { sel.value = o.value; sel.dispatchEvent(new Event('change')); box.blur(); }
+    });
+  }
+  $(id + 'List').innerHTML = [...sel.options].map((o) => '<option value="' + esc(o.text) + '">').join('');
+  box.value = sel.selectedOptions[0]?.text || '';
+}
+async function loadRooms() {
+  const { data, error } = await db.from('rooms').select('id, name').order('name');
+  if (error) { say('tdMsg', 'Could not load rooms: ' + error.message, 'err'); return; }
+  roomsCache = data;
+  const opts = data.map((r) => '<option value="' + r.id + '">' + esc(r.name) + '</option>').join('');
+  ['scRoom', 'exRoom'].forEach((i) => { $(i).innerHTML = opts; roomSearch(i); });
+  loadSchedules();
+}
+
+// ---------- weekly schedule ----------
+const dayBoxes = () => [...document.querySelectorAll('#scDays input')];
+function setDays(list) { dayBoxes().forEach((b) => { b.checked = list.includes(Number(b.value)); }); }
+$('scWeekdays').addEventListener('click', () => setDays([1, 2, 3, 4, 5]));
+$('scNone').addEventListener('click', () => setDays([]));
+function resetScheduleForm() {
+  $('scheduleForm').reset(); $('scEditId').value = ''; setDays([]);
+  $('scSave').textContent = 'Add class'; $('scFormTitle').textContent = 'Add a class'; $('scCancel').hidden = true;
+}
+$('scCancel').addEventListener('click', () => { resetScheduleForm(); say('scMsg', ''); });
+let scCache = [];
+async function loadSchedules() {
+  const roomId = $('scRoom').value, box = $('scList');
+  if (!roomId) { box.innerHTML = '<p class="lead">Add a room first.</p>'; return; }
+  const { data, error } = await db.from('schedules').select('id, day_of_week, start_time, end_time, subject, section, instructor').eq('room_id', roomId).order('day_of_week').order('start_time');
+  if (error) { box.innerHTML = '<p class="msg err">Could not load schedules: ' + esc(error.message) + '</p>'; return; }
+  scCache = data;
+  if (!data.length) { box.innerHTML = '<p class="lead" style="margin:0">No classes yet. This room is vacant all week.</p>'; return; }
+  box.innerHTML = DAYS.map((name, i) => {
+    const rows = data.filter((s) => s.day_of_week === i + 1); if (!rows.length) return '';
+    return '<div class="dayblock"><h4>' + name + '</h4>' + rows.map((s) =>
+      '<div class="row"><span class="time">' + cleanTime(s.start_time) + ' to ' + cleanTime(s.end_time) + '</span>' +
+      '<span class="info"><b>' + esc(s.subject || 'Class') + '</b> ' + esc([s.section, s.instructor].filter(Boolean).join(', ')) + '</span>' +
+      '<button class="link" data-editsc="' + s.id + '">Edit</button><button class="link danger" data-delsc="' + s.id + '">Delete</button></div>').join('') + '</div>';
+  }).join('');
+}
+$('scRoom').addEventListener('change', () => { resetScheduleForm(); loadSchedules(); });
+$('scheduleForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const roomId = $('scRoom').value; if (!roomId) { say('scMsg', 'Add a room first.', 'err'); return; }
+  const days = dayBoxes().filter((b) => b.checked).map((b) => Number(b.value));
+  if (!days.length) { say('scMsg', 'Tick at least one day.', 'err'); return; }
+  if ($('scEnd').value <= $('scStart').value) { say('scMsg', 'The end time must be after the start time.', 'err'); return; }
+  const base = { room_id: roomId, start_time: $('scStart').value, end_time: $('scEnd').value, subject: $('scSubject').value.trim() || null, section: $('scSection').value.trim() || null, instructor: $('scInstructor').value.trim() || null };
+  $('scSave').disabled = true;
+  const editId = $('scEditId').value; let error = null;
+  if (editId) {
+    ({ error } = await db.from('schedules').update({ ...base, day_of_week: days[0] }).eq('id', editId));
+    if (!error && days.length > 1) ({ error } = await db.from('schedules').insert(days.slice(1).map((d) => ({ ...base, day_of_week: d }))));
+  } else {
+    ({ error } = await db.from('schedules').insert(days.map((d) => ({ ...base, day_of_week: d }))));
+  }
+  $('scSave').disabled = false;
+  if (error) { say('scMsg', friendly(error), 'err'); await loadSchedules(); return; }
+  say('scMsg', editId ? 'Class updated.' : 'Class added on ' + days.length + ' day(s).', 'good');
+  resetScheduleForm(); await loadSchedules();
+});
+$('scList').addEventListener('click', async (e) => {
+  const ed = e.target.closest('button[data-editsc]'), del = e.target.closest('button[data-delsc]');
+  if (ed) {
+    const s = scCache.find((x) => String(x.id) === ed.dataset.editsc); if (!s) return;
+    $('scEditId').value = s.id; setDays([s.day_of_week]);
+    $('scStart').value = cleanTime(s.start_time); $('scEnd').value = cleanTime(s.end_time);
+    $('scSubject').value = s.subject || ''; $('scSection').value = s.section || ''; $('scInstructor').value = s.instructor || '';
+    $('scSave').textContent = 'Save changes'; $('scFormTitle').textContent = 'Edit class'; $('scCancel').hidden = false;
+    say('scMsg', 'Change the details, then save. Tick more days to repeat it on them too.'); $('scStart').focus();
+  }
+  if (del) {
+    if (!confirm('Delete this class from the weekly schedule?')) return;
+    const { error } = await db.from('schedules').delete().eq('id', del.dataset.delsc);
+    if (error) { say('scMsg', error.message, 'err'); return; }
+    say('scMsg', 'Class deleted.', 'good'); await loadSchedules();
+  }
+});
+$('clearRoom').addEventListener('click', async () => {
+  const r = roomsCache.find((x) => String(x.id) === $('scRoom').value); if (!r) return;
+  if (!confirm('Delete every class in ' + r.name + '? This cannot be undone.')) return;
+  const { error } = await db.from('schedules').delete().eq('room_id', r.id);
+  say('scMsg', error ? error.message : r.name + ' schedule cleared.', error ? 'err' : 'good'); await loadSchedules();
+});
+$('clearAll').addEventListener('click', async () => {
+  if (prompt('This deletes the schedule of ALL rooms (for a new semester).\nType CLEAR to continue:') !== 'CLEAR') return;
+  const { error } = await db.from('schedules').delete().gt('id', 0);
+  say('scMsg', error ? error.message : 'All schedules cleared.', error ? 'err' : 'good'); await loadSchedules();
+});
+
+// ---------- today ----------
+async function loadStats() {
+  const [live, u] = await Promise.all([db.from('room_live_status').select('status'), db.rpc('admin_list_users')]);
+  const n = (v) => live.data ? live.data.filter((x) => x.status === v).length : '-';
+  const list = u.data;
+  $('stats').innerHTML = [['Rooms', live.data?.length ?? '-'], ['Vacant now', n('available')], ['Occupied now', n('occupied')], ['Unavailable', n('unavailable')], ['Users', list?.length ?? '-'], ['Not activated', list ? list.filter((x) => x.must_change_password).length : '-']]
+    .map(([l, v]) => '<div class="card stat"><b>' + v + '</b>' + l + '</div>').join('');
+}
+async function loadToday() {
+  loadStats();
+  const t = manilaToday();
+  $('todayDate').textContent = t.label + '. Rooms follow the weekly schedule by themselves. If a teacher is absent, mark that class vacant. Tomorrow it goes back to normal.';
+  const [sc, ex] = await Promise.all([
+    db.from('schedules').select('id, room_id, start_time, end_time, subject, section, instructor, rooms(name)').eq('day_of_week', t.dow).order('start_time'),
+    db.from('room_exceptions').select('id, room_id, kind, schedule_id, start_time, end_time, note, rooms(name)').eq('exception_date', t.date),
+  ]);
+  if (sc.error || ex.error) { $('todayList').innerHTML = '<p class="msg err">Could not load today: ' + esc((sc.error || ex.error).message) + '</p>'; return; }
+  const cancels = new Map(ex.data.filter((x) => x.kind === 'cancel').map((x) => [x.schedule_id, x.id]));
+  const byRoom = {}; sc.data.forEach((s) => { (byRoom[s.rooms?.name || s.room_id] ||= []).push(s); });
+  const names = Object.keys(byRoom).sort();
+  $('todayList').innerHTML = names.length ? names.map((n) => '<div class="roomhead">' + esc(n) + '</div>' + byRoom[n].map((s) => {
+    const cid = cancels.get(s.id);
+    return '<div class="row' + (cid ? ' cancelled' : '') + '"><span class="time">' + cleanTime(s.start_time) + ' to ' + cleanTime(s.end_time) + '</span>' +
+      '<span class="info"><b>' + esc(s.subject || 'Class') + '</b> ' + esc([s.section, s.instructor].filter(Boolean).join(', ')) + '</span>' +
+      (cid ? '<span class="tag warn">Vacant today</span><button class="btn sec sm" data-undo="' + cid + '">Undo</button>'
+           : '<button class="btn sm" data-cancel="' + s.id + '" data-room="' + s.room_id + '">Mark vacant today</button>') + '</div>';
+  }).join('')).join('') : '<p class="lead" style="margin:0">No classes are scheduled today.</p>';
+  const extras = ex.data.filter((x) => x.kind === 'extra');
+  $('extraList').innerHTML = extras.length ? '<h3 style="margin-top:18px">Extra use today</h3>' + extras.map((x) =>
+    '<div class="row"><span class="time">' + cleanTime(x.start_time) + ' to ' + cleanTime(x.end_time) + '</span><span class="info"><b>' + esc(x.rooms?.name) + '</b> ' + esc(x.note) + '</span><button class="link danger" data-undo="' + x.id + '">Remove</button></div>').join('') : '';
+}
+$('todayList').addEventListener('click', async (e) => {
+  const c = e.target.closest('button[data-cancel]'), u = e.target.closest('button[data-undo]');
+  if (c) {
+    c.disabled = true;
+    const { error } = await db.from('room_exceptions').insert({ room_id: c.dataset.room, schedule_id: c.dataset.cancel, kind: 'cancel', exception_date: manilaToday().date });
+    say('tdMsg', error ? friendly(error) : 'Marked vacant for today only.', error ? 'err' : 'good'); loadToday();
+  }
+  if (u) { const { error } = await db.from('room_exceptions').delete().eq('id', u.dataset.undo); say('tdMsg', error ? error.message : 'Back to the normal schedule.', error ? 'err' : 'good'); loadToday(); }
+});
+$('extraList').addEventListener('click', async (e) => {
+  const u = e.target.closest('button[data-undo]'); if (!u) return;
+  const { error } = await db.from('room_exceptions').delete().eq('id', u.dataset.undo);
+  say('tdMsg', error ? error.message : 'Extra use removed.', error ? 'err' : 'good'); loadToday();
+});
+$('extraForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if ($('exEnd').value <= $('exStart').value) { say('tdMsg', 'The end time must be after the start time.', 'err'); return; }
+  const { error } = await db.from('room_exceptions').insert({ room_id: $('exRoom').value, kind: 'extra', exception_date: manilaToday().date, start_time: $('exStart').value, end_time: $('exEnd').value, note: $('exNote').value.trim() || null });
+  if (error) { say('tdMsg', error.message, 'err'); return; }
+  say('tdMsg', 'Room marked occupied for that time today.', 'good'); $('extraForm').reset(); loadToday();
+});
+
+// ---------- room status ----------
+const LIVE = { available: ['Vacant', 'ok'], occupied: ['Occupied', 'busy'], unavailable: ['Unavailable', 'off'] };
+async function loadStatus() {
+  const t = manilaToday();
+  const [rooms, live, ex, man] = await Promise.all([
+    db.from('rooms').select('id, name, building').order('name'),
+    db.from('room_live_status').select('room_id, status'),
+    db.from('room_exceptions').select('room_id, kind').eq('exception_date', t.date),
+    db.from('room_status').select('room_id, status, manual_date'),
+  ]);
+  const body = $('sbBody'), err = rooms.error || live.error || ex.error || man.error;
+  if (err) { body.innerHTML = '<tr><td class="empty" colspan="4">Could not load status: ' + esc(err.message) + '</td></tr>'; return; }
+  if (!rooms.data.length) { body.innerHTML = '<tr><td class="empty" colspan="4">No rooms yet. Add rooms first.</td></tr>'; return; }
+  const L = Object.fromEntries(live.data.map((x) => [x.room_id, x.status])), M = Object.fromEntries(man.data.map((x) => [x.room_id, x]));
+  const pick = (m) => !m ? 'follow' : m.status === 'unavailable' ? 'unavailable' : m.manual_date === t.date ? (m.status === 'occupied' ? 'occupied' : 'vacant') : 'follow';
+  body.innerHTML = rooms.data.map((r) => {
+    const [label, cls] = LIVE[L[r.id]] || LIVE.available;
+    const nCancel = ex.data.filter((x) => x.room_id === r.id && x.kind === 'cancel').length, nExtra = ex.data.filter((x) => x.room_id === r.id && x.kind === 'extra').length;
+    const today = [nCancel ? '<span class="tag warn">' + nCancel + ' cancelled</span>' : '', nExtra ? '<span class="tag off">' + nExtra + ' extra</span>' : ''].join(' ') || '<span style="color:var(--muted)">Normal</span>';
+    const cur = pick(M[r.id]);
+    return '<tr><td><b>' + esc(r.name) + '</b></td><td>' + esc(r.building) + '</td><td><span class="tag ' + cls + '">' + label + '</span></td>' +
+      '<td><select data-room="' + r.id + '" aria-label="Override for ' + esc(r.name) + '">' + [['follow', 'Follow schedule'], ['vacant', 'Vacant today'], ['occupied', 'Occupied today'], ['unavailable', 'Unavailable']].map((o) => '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></td></tr>';
+  }).join('');
+  const keep = $('sbBuilding').value;
+  $('sbBuilding').innerHTML = '<option value="">All buildings</option>' + [...new Set(rooms.data.map((r) => r.building).filter(Boolean))].sort().map((b) => '<option>' + esc(b) + '</option>').join('');
+  $('sbBuilding').value = keep; filterStatus();
+}
+function filterStatus() {
+  const q = $('sbSearch').value.toLowerCase().split(/\s+/), b = $('sbBuilding').value, a = $('sbAvail').value;
+  [...$('sbBody').rows].forEach((tr) => {
+    if (tr.cells.length < 4) return;
+    const name = (tr.cells[0].textContent + ' ' + tr.cells[1].textContent).toLowerCase();
+    tr.hidden = !(q.every((w) => name.includes(w) || name.replace(/ /g, '').includes(w)) && (!b || tr.cells[1].textContent === b) && (!a || tr.cells[2].textContent === a));
+  });
+}
+['sbSearch', 'sbBuilding', 'sbAvail'].forEach((i) => $(i).addEventListener('input', filterStatus));
+$('sbBody').addEventListener('change', async (e) => {
+  const sel = e.target.closest('select[data-room]'); if (!sel) return;
+  sel.disabled = true;
+  const d = manilaToday().date;
+  const row = { follow: { status: 'available', manual_date: null }, vacant: { status: 'available', manual_date: d }, occupied: { status: 'occupied', manual_date: d }, unavailable: { status: 'unavailable', manual_date: null } }[sel.value];
+  const { error } = await db.from('room_status').upsert({ room_id: sel.dataset.room, ...row }, { onConflict: 'room_id' });
+  say('sbMsg', error ? error.message : 'Saved.', error ? 'err' : 'good'); await loadStatus();
+});
+
+// ---------- login extras ----------
+$('demoBox').hidden = !SHOW_DEMO;
+$('demoFill').addEventListener('click', () => { $('loginEmail').value = 'admin@sebastap.local'; $('loginPassword').value = 'Password123@'; });
+$('pwToggle').addEventListener('click', () => {
+  const p = $('loginPassword'), show = p.type === 'password';
+  p.type = show ? 'text' : 'password'; $('pwToggle').textContent = show ? 'Hide' : 'Show';
+});
+</script>
+</body>
+</html>
